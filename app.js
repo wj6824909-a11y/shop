@@ -1,10 +1,14 @@
+import { filterProducts } from "./search.js";
+
 const productList = document.querySelector("#products");
 const message = document.querySelector("#message");
 const cartCount = document.querySelector("#cart-count");
+const searchInput = document.querySelector("#search");
+const resetButton = document.querySelector("#reset");
 const productImages = {
-  P01: "./image/mug.jpg",
-  P02: "./image/eco-bag.jpg",
-  P03: "./image/notebook.jpg",
+  P01: "./image/mug_photo.png",
+  P02: "./image/pouch_photo.png",
+  P03: "./image/desk_scene.png",
 };
 
 function formatPrice(price) {
@@ -59,6 +63,10 @@ function createProductCard(product) {
   return card;
 }
 
+function renderProducts(products) {
+  productList.replaceChildren(...products.map(createProductCard));
+}
+
 async function showProducts() {
   try {
     const response = await fetch("./products.json");
@@ -73,16 +81,33 @@ async function showProducts() {
       return;
     }
 
-    const validProducts = products.filter(
+    const originalProducts = products.filter(
       (product) => Number.isInteger(product?.price) && product.price >= 0,
     );
-    if (validProducts.length === 0) {
+
+    function showSearchResults() {
+      const results = filterProducts(originalProducts, searchInput.value);
+      renderProducts(results);
+      message.textContent =
+        results.length === 0
+          ? "검색 결과가 없습니다. 검색 초기화를 눌러 전체 상품을 보세요."
+          : "";
+    }
+
+    searchInput.addEventListener("input", showSearchResults);
+    resetButton.addEventListener("click", () => {
+      searchInput.value = "";
+      message.textContent = "";
+      renderProducts(originalProducts);
+    });
+
+    if (originalProducts.length === 0) {
       message.textContent = "등록된 상품이 없습니다.";
       return;
     }
 
     message.textContent = "";
-    productList.replaceChildren(...validProducts.map(createProductCard));
+    renderProducts(originalProducts);
   } catch (error) {
     console.error("상품 데이터를 불러오는 중 오류가 발생했습니다.", error);
     message.textContent = "상품 데이터를 불러오지 못했습니다.";
