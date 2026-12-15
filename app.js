@@ -1,10 +1,17 @@
 import { filterProducts } from "./search.js";
+import { addItem, MAX_QTY, removeItem, setQuantity } from "./cart.js";
 
 const productList = document.querySelector("#products");
 const message = document.querySelector("#message");
 const cartCount = document.querySelector("#cart-count");
 const searchInput = document.querySelector("#search");
 const resetButton = document.querySelector("#reset");
+const cartList = document.querySelector("#cart");
+const summary = document.querySelector("#summary");
+const state = {
+  cart: [],
+  products: [],
+};
 const productImages = {
   P01: "./image/mug_photo.png",
   P02: "./image/pouch_photo.png",
@@ -13,6 +20,150 @@ const productImages = {
 
 function formatPrice(price) {
   return `${new Intl.NumberFormat("ko-KR").format(price)}원`;
+}
+
+function update(change) {
+  try {
+    const nextCart = change();
+    state.cart = nextCart;
+    message.textContent = "";
+    renderCart();
+  } catch (error) {
+    if (error instanceof RangeError) {
+      message.textContent = `${error.message} (1~99 사이의 정수만 입력할 수 있습니다)`;
+      return;
+    }
+    throw error;
+  }
+}
+
+function createCartItem(item) {
+  const product = state.products.find(
+    (candidate) => candidate.id === item.productId,
+  );
+  if (!product) {
+    return null;
+  }
+
+  const row = document.createElement("li");
+  row.className = "cart-item";
+
+  const image = document.createElement("img");
+  image.className = "cart-product-image";
+  image.src = productImages[item.productId] ?? "";
+  image.alt = "";
+
+  const details = document.createElement("div");
+  details.className = "cart-product-details";
+  const name = document.createElement("span");
+  name.className = "cart-product-name";
+  name.textContent = product.name;
+  const price = document.createElement("span");
+  price.className = "cart-product-price";
+  price.textContent = formatPrice(product.price);
+  details.append(name, price);
+
+  const quantityLabel = document.createElement("label");
+  quantityLabel.className = "sr-only";
+  const quantityInput = document.createElement("input");
+  const inputId = `quantity-${item.productId}`;
+  quantityLabel.htmlFor = inputId;
+  quantityLabel.textContent = `${product.name} 수량`;
+  quantityInput.id = inputId;
+  quantityInput.type = "number";
+  quantityInput.min = "1";
+  quantityInput.max = "99";
+  quantityInput.step = "1";
+  quantityInput.value = String(item.quantity);
+  quantityInput.addEventListener("change", () => {
+    update(() =>
+      setQuantity(state.cart, item.productId, Number(quantityInput.value)),
+    );
+  });
+
+  const quantityControls = document.createElement("div");
+  quantityControls.className = "quantity-controls";
+
+  const decreaseButton = document.createElement("button");
+  decreaseButton.className = "quantity-button";
+  decreaseButton.type = "button";
+  decreaseButton.textContent = "-";
+  decreaseButton.setAttribute("aria-label", `${product.name} 수량 줄이기`);
+  decreaseButton.disabled = item.quantity <= 1;
+  decreaseButton.addEventListener("click", () => {
+    update(() =>
+      setQuantity(state.cart, item.productId, item.quantity - 1),
+    );
+  });
+
+  const increaseButton = document.createElement("button");
+  increaseButton.className = "quantity-button";
+  increaseButton.type = "button";
+  increaseButton.textContent = "+";
+  increaseButton.setAttribute("aria-label", `${product.name} 수량 늘리기`);
+  increaseButton.disabled = item.quantity >= MAX_QTY;
+  increaseButton.addEventListener("click", () => {
+    update(() =>
+      setQuantity(state.cart, item.productId, item.quantity + 1),
+    );
+  });
+
+  quantityControls.append(decreaseButton, quantityInput, increaseButton);
+
+  const removeButton = document.createElement("button");
+  removeButton.className = "remove-button";
+  removeButton.type = "button";
+  removeButton.textContent = `${product.name} 삭제`;
+  removeButton.setAttribute("aria-label", `${product.name} 삭제`);
+  removeButton.addEventListener("click", () => {
+    update(() => removeItem(state.cart, item.productId));
+  });
+
+  row.append(
+    image,
+    details,
+    quantityLabel,
+    quantityControls,
+    removeButton,
+  );
+  return row;
+}
+
+function renderCart() {
+  const cartItems = state.cart
+    .map(createCartItem)
+    .filter((item) => item !== null);
+  cartList.replaceChildren(...cartItems);
+
+  const totalQuantity = state.cart.reduce(
+    (total, item) => total + item.quantity,
+    0,
+  );
+  cartCount.textContent = String(totalQuantity);
+
+  const totalPrice = state.cart.reduce((total, item) => {
+    const product = state.products.find(
+      (candidate) => candidate.id === item.productId,
+    );
+    return total + (product ? product.price * item.quantity : 0);
+  }, 0);
+
+  summary.replaceChildren();
+  const total = document.createElement("div");
+  total.className = "summary-total";
+
+  if (state.cart.length === 0) {
+    const emptyMessage = document.createElement("span");
+    emptyMessage.textContent = "장바구니가 비어 있습니다.";
+    summary.append(emptyMessage);
+  }
+
+  const totalLabel = document.createElement("span");
+  totalLabel.textContent = "총금액";
+  const totalValue = document.createElement("strong");
+  totalValue.textContent = formatPrice(totalPrice);
+  total.append(totalLabel, totalValue);
+  summary.append(total);
 }
 
 function createProductCard(product) {
@@ -54,7 +205,7 @@ function createProductCard(product) {
   addButton.textContent = `${product.name} 담기`;
   addButton.setAttribute("aria-label", `${product.name} 장바구니에 담기`);
   addButton.addEventListener("click", () => {
-    cartCount.textContent = String(Number(cartCount.textContent) + 1);
+    update(() => addItem(state.cart, product.id));
   });
 
   info.append(text, addButton);
@@ -84,6 +235,7 @@ async function showProducts() {
     const originalProducts = products.filter(
       (product) => Number.isInteger(product?.price) && product.price >= 0,
     );
+    state.products = originalProducts;
 
     function showSearchResults() {
       const results = filterProducts(originalProducts, searchInput.value);
@@ -99,6 +251,7 @@ async function showProducts() {
       searchInput.value = "";
       message.textContent = "";
       renderProducts(originalProducts);
+      renderCart();
     });
 
     if (originalProducts.length === 0) {
@@ -114,4 +267,5 @@ async function showProducts() {
   }
 }
 
+renderCart();
 showProducts();
