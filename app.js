@@ -1,5 +1,11 @@
 import { filterProducts } from "./search.js";
-import { addItem, MAX_QTY, removeItem, setQuantity } from "./cart.js";
+import {
+  addItem,
+  MAX_QTY,
+  removeItem,
+  setQuantity,
+  summarize,
+} from "./cart.js";
 
 const productList = document.querySelector("#products");
 const message = document.querySelector("#message");
@@ -141,29 +147,25 @@ function renderCart() {
   );
   cartCount.textContent = String(totalQuantity);
 
-  const totalPrice = state.cart.reduce((total, item) => {
-    const product = state.products.find(
-      (candidate) => candidate.id === item.productId,
-    );
-    return total + (product ? product.price * item.quantity : 0);
-  }, 0);
+  const { subtotal, shipping, payable } = summarize(
+    state.cart,
+    state.products,
+  );
 
   summary.replaceChildren();
-  const total = document.createElement("div");
-  total.className = "summary-total";
-
   if (state.cart.length === 0) {
     const emptyMessage = document.createElement("span");
     emptyMessage.textContent = "장바구니가 비어 있습니다.";
     summary.append(emptyMessage);
   }
 
-  const totalLabel = document.createElement("span");
-  totalLabel.textContent = "총금액";
-  const totalValue = document.createElement("strong");
-  totalValue.textContent = formatPrice(totalPrice);
-  total.append(totalLabel, totalValue);
-  summary.append(total);
+  const totals = document.createElement("span");
+  totals.className = "summary-totals";
+  totals.textContent =
+    `소계 ${formatPrice(subtotal)} · ` +
+    `배송비 ${formatPrice(shipping)} · ` +
+    `합계 ${formatPrice(payable)}`;
+  summary.append(totals);
 }
 
 function createProductCard(product) {

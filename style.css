@@ -566,16 +566,11 @@ main {
   font-size: 14px;
 }
 
-.summary-total {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
+.summary-totals {
   margin-left: auto;
-}
-
-.summary-total strong {
   color: var(--ink);
-  font-size: 20px;
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .sr-only {
@@ -758,10 +753,10 @@ main {
     flex-direction: column;
   }
 
-  .summary-total {
+  .summary-totals {
     width: 100%;
-    justify-content: space-between;
     margin-left: 0;
+    line-height: 1.8;
   }
 
   .site-footer {
