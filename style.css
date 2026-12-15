@@ -263,10 +263,13 @@ main {
   font-size: 12px;
 }
 
-.product-grid {
+.products {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .product-card {
@@ -336,17 +339,18 @@ main {
 }
 
 .add-button {
-  display: grid;
-  width: 34px;
+  display: inline-flex;
   height: 34px;
   flex: 0 0 auto;
-  place-items: center;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px;
   border: 1px solid #dedfd6;
-  border-radius: 50%;
+  border-radius: 17px;
   background: transparent;
   color: var(--green);
   cursor: pointer;
-  font-size: 20px;
+  font-size: 12px;
   transition: background 160ms ease, color 160ms ease, border-color 160ms ease;
 }
 
@@ -356,9 +360,8 @@ main {
   color: #fff;
 }
 
-.loading-message,
-.error-message {
-  grid-column: 1 / -1;
+.message {
+  margin: 0 0 16px;
   padding: 38px 0;
   color: var(--muted);
   font-size: 14px;
@@ -459,7 +462,7 @@ main {
     font-size: 10px;
   }
 
-  .product-grid {
+  .products {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 25px 13px;
   }
