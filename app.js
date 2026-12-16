@@ -9,6 +9,7 @@ import { loadCart, saveCart } from "./storage.js";
 
 const productList = document.querySelector("#products");
 const message = document.querySelector("#message");
+const count = document.querySelector("#count");
 const cartCount = document.querySelector("#cart-count");
 const searchInput = document.querySelector("#search");
 const resetButton = document.querySelector("#reset");
@@ -259,6 +260,7 @@ function createProductCard(product) {
 
 function renderProducts(products) {
   productList.replaceChildren(...products.map(createProductCard));
+  count.textContent = `상품 ${products.length}개`;
 }
 
 async function showProducts() {
