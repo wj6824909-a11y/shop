@@ -159,9 +159,10 @@ export async function createAppServer() {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const port = Number(process.env.PORT) || 8080;
+  const host = "127.0.0.1";
+  const port = 8765;
   const server = await createAppServer();
-  server.listen(port, () => {
-    console.log(`바람상점 서버가 http://localhost:${port} 에서 실행 중입니다.`);
+  server.listen(port, host, () => {
+    console.log(`바람상점 서버가 http://${host}:${port}/ 에서 실행 중입니다.`);
   });
 }
