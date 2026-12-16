@@ -4,6 +4,7 @@ import {
   MAX_QTY,
   removeItem,
   setQuantity,
+  summarize,
 } from "./cart.js";
 import { loadCart, saveCart } from "./storage.js";
 
@@ -19,7 +20,6 @@ const state = {
   cart: [],
   products: [],
 };
-let summaryRequestId = 0;
 const productImages = {
   P01: "./image/mug_photo.png",
   P02: "./image/pouch_photo.png",
@@ -138,13 +138,8 @@ function createCartItem(item) {
   return row;
 }
 
-async function renderSummary() {
-  const requestId = ++summaryRequestId;
-  const items = state.cart.map(({ productId, quantity }) => ({
-    productId,
-    quantity,
-  }));
-
+function renderSummary() {
+  const result = summarize(state.cart, state.products);
   summary.replaceChildren();
   if (state.cart.length === 0) {
     const emptyMessage = document.createElement("span");
@@ -152,48 +147,13 @@ async function renderSummary() {
     summary.append(emptyMessage);
   }
 
-  const calculatingMessage = document.createElement("span");
-  calculatingMessage.className = "summary-totals";
-  calculatingMessage.textContent = "결제 금액을 계산하고 있습니다...";
-  summary.append(calculatingMessage);
-
-  try {
-    const response = await fetch("/api/cart/summary", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ items }),
-    });
-    const result = await response.json();
-    if (!response.ok) {
-      throw new Error(result.error ?? "결제 금액을 계산하지 못했습니다.");
-    }
-    if (requestId !== summaryRequestId) {
-      return;
-    }
-
-    const totals = document.createElement("span");
-    totals.className = "summary-totals";
-    totals.textContent =
-      `소계 ${formatPrice(result.subtotal)} · ` +
-      `배송비 ${formatPrice(result.shipping)} · ` +
-      `합계 ${formatPrice(result.payable)}`;
-    summary.replaceChildren();
-    if (state.cart.length === 0) {
-      const emptyMessage = document.createElement("span");
-      emptyMessage.textContent = "장바구니가 비어 있습니다.";
-      summary.append(emptyMessage);
-    }
-    summary.append(totals);
-  } catch (error) {
-    if (requestId !== summaryRequestId) {
-      return;
-    }
-    console.error("결제 금액을 계산하는 중 오류가 발생했습니다.", error);
-    summary.replaceChildren();
-    const errorMessage = document.createElement("span");
-    errorMessage.textContent = "결제 금액을 계산하지 못했습니다.";
-    summary.append(errorMessage);
-  }
+  const totals = document.createElement("span");
+  totals.className = "summary-totals";
+  totals.textContent =
+    `소계 ${formatPrice(result.subtotal)} · ` +
+    `배송비 ${formatPrice(result.shipping)} · ` +
+    `합계 ${formatPrice(result.payable)}`;
+  summary.append(totals);
 }
 
 function renderCart() {

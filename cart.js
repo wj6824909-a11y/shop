@@ -67,7 +67,7 @@ export function total(lines) {
     if (!isValidQuantity(line.qty)) {
       throw new RangeError(`허용되지 않는 수량: ${line.qty}`);
     }
-    return sum + line.price;
+    return sum + line.price * line.qty;
   }, 0);
 }
 
