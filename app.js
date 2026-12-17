@@ -1,7 +1,6 @@
 import { filterProducts } from "./search.js";
 import {
   addItem,
-  isValidQuantity,
   MAX_QTY,
   removeItem,
   setQuantity,
@@ -86,14 +85,14 @@ function createCartItem(item) {
   quantityInput.step = "1";
   quantityInput.value = String(item.quantity);
   quantityInput.addEventListener("change", () => {
-    const quantity = quantityInput.valueAsNumber;
-    if (!isValidQuantity(quantity)) {
-      quantityInput.value = String(item.quantity);
-      message.textContent = "수량은 1~99 사이의 정수만 입력할 수 있습니다.";
-      return;
-    }
-
-    update(() => setQuantity(state.cart, item.productId, quantity));
+    const quantity = parseInt(quantityInput.value, 10);
+    update(() =>
+      state.cart.map((cartItem) =>
+        cartItem.productId === item.productId
+          ? { ...cartItem, quantity }
+          : { ...cartItem },
+      ),
+    );
   });
 
   const quantityControls = document.createElement("div");
