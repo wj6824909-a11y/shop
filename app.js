@@ -7,7 +7,12 @@ import {
   setQuantity,
   summarize,
 } from "./cart.js";
-import { loadCart, saveCart } from "./storage.js";
+import {
+  loadCart,
+  loadFavorites,
+  saveCart,
+  saveFavorites,
+} from "./storage.js";
 
 const productList = document.querySelector("#products");
 const message = document.querySelector("#message");
@@ -27,6 +32,7 @@ versionBanner.classList.add(
 );
 const state = {
   cart: [],
+  favorites: [],
   products: [],
 };
 const productImages = {
@@ -196,6 +202,32 @@ function renderCart() {
   renderSummary();
 }
 
+function createFavoriteButton(product) {
+  const button = document.createElement("button");
+  button.className = "favorite-button";
+  button.type = "button";
+
+  function renderButton() {
+    const isFavorite = state.favorites.includes(product.id);
+    button.textContent = isFavorite ? "♥" : "♡";
+    button.setAttribute("aria-label", `${product.name} ${isFavorite ? "찜 해제" : "찜하기"}`);
+    button.setAttribute("aria-pressed", String(isFavorite));
+    button.title = isFavorite ? "찜 해제" : "찜하기";
+  }
+
+  renderButton();
+  button.addEventListener("click", () => {
+    const nextFavorites = state.favorites.includes(product.id)
+      ? state.favorites.filter((productId) => productId !== product.id)
+      : [...state.favorites, product.id];
+    saveFavorites(localStorage, nextFavorites);
+    state.favorites = nextFavorites;
+    renderButton();
+  });
+
+  return button;
+}
+
 function createProductCard(product) {
   const card = document.createElement("li");
   card.className = "product-card";
@@ -238,7 +270,14 @@ function createProductCard(product) {
     update(() => addItem(state.cart, product.id));
   });
 
-  info.append(text, addButton);
+  const actions = document.createElement("div");
+  actions.className = "product-actions";
+  if (!isQuantityFaultDemo) {
+    actions.append(createFavoriteButton(product));
+  }
+  actions.append(addButton);
+
+  info.append(text, actions);
   article.append(art, info);
   card.append(article);
   return card;
@@ -269,6 +308,10 @@ async function showProducts() {
     state.products = originalProducts;
     const restoredCart = loadCart(localStorage, originalProducts);
     state.cart = restoredCart.cart;
+    const restoredFavorites = isQuantityFaultDemo
+      ? { favorites: [], warning: null }
+      : loadFavorites(localStorage, originalProducts);
+    state.favorites = restoredFavorites.favorites;
 
     function showSearchResults() {
       const results = filterProducts(originalProducts, searchInput.value);
@@ -293,7 +336,10 @@ async function showProducts() {
       return;
     }
 
-    message.textContent = restoredCart.warning ?? "";
+    message.textContent = [
+      restoredCart.warning,
+      restoredFavorites.warning,
+    ].filter(Boolean).join(" ");
     renderProducts(originalProducts);
     renderCart();
   } catch (error) {
