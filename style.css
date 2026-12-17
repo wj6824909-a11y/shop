@@ -31,6 +31,24 @@ body {
   margin: 0;
 }
 
+.version-banner {
+  margin: 0;
+  padding: 14px 20px;
+  color: #fff;
+  text-align: center;
+  font-weight: 700;
+}
+
+.version-banner--normal {
+  background: #24643a;
+  border-bottom: 4px solid #164626;
+}
+
+.version-banner--fault {
+  background: #a42620;
+  border-bottom: 4px solid #741914;
+}
+
 a {
   color: inherit;
   text-decoration: none;

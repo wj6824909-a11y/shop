@@ -80,6 +80,16 @@ npm.cmd start
 
 `index.html`을 더블클릭해서 열지 마세요. 개발 서버를 통해 접속해야 합니다.
 
+### 수량 입력 오류 실습
+
+`8765` 주소는 수량 검사를 적용한 기본 화면입니다. `8766` 주소는 수량 입력 오류를 확인하기 위한 실습 화면입니다. `8766` 서버를 실행하려면 프로젝트 폴더의 PowerShell에서 다음 명령을 사용합니다.
+
+```powershell
+node.exe --input-type=module -e "import { createAppServer } from './server.js'; const server = await createAppServer(); server.listen(8766, '127.0.0.1', () => console.log('http://127.0.0.1:8766/'));"
+```
+
+`http://127.0.0.1:8766/`에서 수량 `1.5`를 입력하면 `1`로 처리됩니다. 이 오류 동작은 `8766`에서만 적용됩니다.
+
 ## 5. 테스트 방법
 
 프로젝트 폴더의 터미널에서 다음 명령을 실행합니다.

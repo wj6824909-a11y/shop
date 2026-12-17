@@ -1,6 +1,7 @@
 import { filterProducts } from "./search.js";
 import {
   addItem,
+  isValidQuantity,
   MAX_QTY,
   removeItem,
   setQuantity,
@@ -16,6 +17,14 @@ const searchInput = document.querySelector("#search");
 const resetButton = document.querySelector("#reset");
 const cartList = document.querySelector("#cart");
 const summary = document.querySelector("#summary");
+const isQuantityFaultDemo = window.location.port === "8766";
+const versionBanner = document.querySelector("#version-banner");
+versionBanner.textContent = isQuantityFaultDemo
+  ? "장애 재현 버전 · 수량 1.5가 경고 없이 1로 처리됩니다"
+  : "정상 버전 · 수량은 1~99 사이의 정수만 입력할 수 있습니다";
+versionBanner.classList.add(
+  isQuantityFaultDemo ? "version-banner--fault" : "version-banner--normal",
+);
 const state = {
   cart: [],
   products: [],
@@ -85,14 +94,26 @@ function createCartItem(item) {
   quantityInput.step = "1";
   quantityInput.value = String(item.quantity);
   quantityInput.addEventListener("change", () => {
-    const quantity = parseInt(quantityInput.value, 10);
-    update(() =>
-      state.cart.map((cartItem) =>
-        cartItem.productId === item.productId
-          ? { ...cartItem, quantity }
-          : { ...cartItem },
-      ),
-    );
+    if (isQuantityFaultDemo) {
+      const quantity = parseInt(quantityInput.value, 10);
+      update(() =>
+        state.cart.map((cartItem) =>
+          cartItem.productId === item.productId
+            ? { ...cartItem, quantity }
+            : { ...cartItem },
+        ),
+      );
+      return;
+    }
+
+    const quantity = quantityInput.valueAsNumber;
+    if (!isValidQuantity(quantity)) {
+      quantityInput.value = String(item.quantity);
+      message.textContent = "수량은 1~99 사이의 정수만 입력할 수 있습니다.";
+      return;
+    }
+
+    update(() => setQuantity(state.cart, item.productId, quantity));
   });
 
   const quantityControls = document.createElement("div");
